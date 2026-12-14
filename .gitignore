@@ -14,3 +14,4 @@ node_modules/
 .commandcode/
 .playwright-cli/
 .playwright-mcp/
+.env
