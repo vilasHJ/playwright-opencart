@@ -20,11 +20,11 @@ test('End-to-end shopping flow @master @sanity @regression @end-to-end @web', as
     await test.step('1) Open the application', async () => {
         await expect(page).toHaveURL(/localhost\/opencart\/(?:upload\/)?|tutorialsninja\.com\/demo\//);
     });
+    console.log("Validation of URL");
 
     await test.step('2-3) Register a new customer and verify success', async () => {
         await homePage.openRegistration();
         await expect(await registrationPage.isRegistrationPageExists()).toBeTruthy();
-        console.log("test");
         await registrationPage.register(
             customer.firstName,
             customer.lastName,
