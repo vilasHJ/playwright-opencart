@@ -58,17 +58,30 @@ jobs:
         run: npx playwright install --with-deps
 
       - name: ⚙️ Create .env File
-        run: Copy-Item .env.example .env
+  shell: pwsh
+  env:
+    WEB_APP_URL: ${{ secrets.WEB_APP_URL }}
+    APP_EMAIL: ${{ secrets.APP_EMAIL }}
+    APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+    API_BASE_URL: ${{ secrets.API_BASE_URL }}
+  run: |
+    @"
+    APP_ENV=qa
+    WEB_APP_URL=$env:WEB_APP_URL
+    APP_EMAIL=$env:APP_EMAIL
+    APP_PASSWORD=$env:APP_PASSWORD
+    API_BASE_URL=$env:API_BASE_URL
+    "@ | Set-Content .env
 
       - name: 🧪 Run Playwright Tests
         run: |
           $suite = "${{ github.event.inputs.test_suite || 'test:e2e' }}"
           $browser = "${{ github.event.inputs.browser || 'chromium' }}"
           $mode = "${{ github.event.inputs.mode || 'headless' }}"
-          $tag = if ($suite -eq 'test:e2e') { 'end-to-end' } else { $suite -replace '^test:', '' }
+          $tag = $suite -replace 'test:', ''
           $browserFlag = "--project=$browser"
           $modeFlag = if ($mode -eq 'headed') { '--headed' } else { '' }
-          npx playwright test --grep "@$tag" $browserFlag $modeFlag --reporter=dot --output=test-results
+          npx playwright test --grep "@$tag" $browserFlag $modeFlag --output=test-results
         env:
           CI: "1"
 
@@ -95,4 +108,3 @@ jobs:
           name: allure-results
           path: allure-results/
           retention-days: 30
-
