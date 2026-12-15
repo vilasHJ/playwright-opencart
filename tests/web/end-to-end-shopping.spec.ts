@@ -41,7 +41,7 @@ test('End-to-End Shopping Flow @master @end-to-end @web', async ({ page, homePag
         );
     });
 
-   /* await test.step('2) Register a new customer', async () => {
+   await test.step('2) Register a new customer', async () => {
         await homePage.clickMyAccount();
         await homePage.clickRegister();
         await registrationPage.completeRegistration(firstName, lastName, email, telephone, password);
@@ -68,7 +68,7 @@ test('End-to-End Shopping Flow @master @end-to-end @web', async ({ page, homePag
     await test.step('6) Verify successful authentication', async () => {
         await expect(page.locator('#content').getByRole('heading', { name: 'My Account', exact: true }))
             .toBeVisible({ timeout: 10000 });
-    });*/
+    });
 
     await test.step('7) Search for a known product', async () => {
         await homePage.navigateTo(appUrl.toString());
