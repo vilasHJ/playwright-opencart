@@ -1,71 +1,77 @@
-import { Locator, Page } from '@playwright/test';
+import { Page, Locator } from '@playwright/test';
 
 export class CartPage {
     private readonly page: Page;
 
     // Locators
     private readonly cartHeading: Locator;
-    private readonly cartTable: Locator;
+    private readonly cartItems: Locator;
+    private readonly productNames: Locator;
+    private readonly quantityInputs: Locator;
+    private readonly totalPrices: Locator;
 
     constructor(page: Page) {
         this.page = page;
 
-        // Initialize locators with CSS selectors
-        this.cartHeading = page.getByRole('heading', { name: 'Shopping Cart', exact: true });
-        this.cartTable = page.locator('#content table.table-bordered');
+        // Initialize locators
+        this.cartHeading = page.getByRole('heading', { name: 'Shopping Cart' });
+        this.cartItems = page.locator('.table-responsive tbody tr');
+        this.productNames = page.locator('.table-responsive tbody tr td:nth-child(2) a');
+        this.quantityInputs = page.locator('.table-responsive tbody tr td:nth-child(3) input')
+  .or(page.locator('.table-responsive tbody tr td:nth-child(4) input'));
+        this.totalPrices = page.locator('.table-responsive tbody tr td:nth-child(5)');
     }
 
     /**
-     * Verifies the shopping cart page is displayed
-     * @returns Promise<boolean>
+     * Checks if the Shopping Cart page is displayed
+     * @returns Promise<boolean> - true if the heading is visible
      */
-    async isCartPageVisible(): Promise<boolean> {
-        return await this.cartHeading.isVisible();
+    async isCartPageExists(): Promise<boolean> {
+        try {
+            return await this.cartHeading.isVisible();
+        } catch (error) {
+            console.log(`Error checking cart page: ${error}`);
+            return false;
+        }
     }
 
     /**
-     * Verifies a product is present in the cart
-     * @param productName - Product name to verify
-     * @returns Promise<boolean>
+     * Checks if a product is present in the cart
+     * @param productName - The product name to look for
+     * @returns Promise<boolean> - true if the product is in the cart
      */
     async isProductInCart(productName: string): Promise<boolean> {
-        const row = this.cartTable.locator('tbody tr').filter({ hasText: productName });
-        return await row.isVisible();
+        try {
+            const count = await this.productNames.filter({ hasText: productName }).count();
+            return count > 0;
+        } catch (error) {
+            console.log(`Error checking product in cart: ${error}`);
+            return false;
+        }
     }
 
     /**
-     * Gets the quantity of a product
-     * @param productName - Product name
-     * @returns Promise<string>
+     * Gets the quantity of a product in the cart
+     * @returns Promise<string> - The quantity value
      */
-    async getProductQuantity(productName: string): Promise<string> {
-        const row = this.cartTable.locator('tbody tr').filter({ hasText: productName });
-        const quantity = await row.locator('input[type="text"]').inputValue();
-        return quantity;
+    async getProductQuantity(): Promise<string> {
+        const value = await this.quantityInputs.first().getAttribute('value');
+        return value ?? '';
     }
 
     /**
-     * Gets the unit price of a product
-     * @param productName - Product name
-     * @returns Promise<string>
+     * Gets the total price text for a product
+     * @returns Promise<string> - The total price text
      */
-    async getProductPrice(productName: string): Promise<string> {
-        const row = this.cartTable.locator('tbody tr').filter({ hasText: productName });
-        const price = await row.locator('td').nth(4).textContent();
-        return price ? price.trim() : '';
+    async getProductTotalPrice(): Promise<string> {
+        return await this.totalPrices.first().textContent() ?? '';
     }
 
     /**
-     * Gets the applicable cart total
-     * @returns Promise<string>
+     * Gets the number of items in the cart
+     * @returns Promise<number> - The item count
      */
-    async getCartTotal(): Promise<string> {
-        const totalRow = this.page
-            .locator('#content table.table-bordered')
-            .last()
-            .locator('tbody tr')
-            .filter({ hasText: 'Total' });
-        const total = await totalRow.locator('td').last().textContent();
-        return total ? total.trim() : '';
+    async getCartItemCount(): Promise<number> {
+        return await this.cartItems.count();
     }
 }

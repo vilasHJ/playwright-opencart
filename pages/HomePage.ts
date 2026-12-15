@@ -1,52 +1,85 @@
-import { Locator, Page } from '@playwright/test';
+import { Page, Locator } from '@playwright/test';
 
 export class HomePage {
     private readonly page: Page;
 
     // Locators
-    private readonly myAccountButton: Locator;
+    private readonly myAccountLink: Locator;
     private readonly registerLink: Locator;
     private readonly loginLink: Locator;
     private readonly searchInput: Locator;
     private readonly searchButton: Locator;
+    private readonly cartButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
 
-        // Initialize locators with CSS selectors
-        this.myAccountButton = page.getByRole('button', { name: 'My Account', exact: true }).first();
-        const topNavigation = page.locator('#top');
-        this.registerLink = topNavigation.getByRole('link', { name: 'Register', exact: true });
-        this.loginLink = topNavigation.getByRole('link', { name: 'Login', exact: true });
-        this.searchInput = page.locator('input[name="search"]').first();
-        this.searchButton = page.locator('form[action*="search.redirect"] button[type="submit"]');
+        // Initialize locators
+        this.myAccountLink = page.locator('span').filter({ hasText: 'My Account' }).last();
+        this.registerLink = page.getByRole('link', { name: 'Register' });
+        this.loginLink = page.getByRole('link', { name: 'Login' });
+        this.searchInput = page.getByRole('textbox', { name: 'Search' });
+        this.searchButton = this.searchInput.locator('xpath=..').getByRole('button');
+        this.cartButton = page.locator('#cart-total');
     }
 
     /**
-     * Opens the registration page
-     * @returns Promise<void>
+     * Navigates to the application URL
+     * @param url - The application URL
      */
-    async openRegistration(): Promise<void> {
-        await this.myAccountButton.click();
+    async navigateTo(url: string): Promise<void> {
+        await this.page.goto(url);
+    }
+
+    /**
+     * Clicks the My Account link to open the dropdown
+     */
+    async clickMyAccount(): Promise<void> {
+        await this.myAccountLink.click();
+    }
+
+    /**
+     * Clicks the Register link from the My Account dropdown
+     */
+    async clickRegister(): Promise<void> {
         await this.registerLink.click();
+        await this.page.waitForLoadState('networkidle');
     }
 
     /**
-     * Opens the login page
-     * @returns Promise<void>
+     * Clicks the Login link from the My Account dropdown
      */
-    async openLogin(): Promise<void> {
-        await this.myAccountButton.click();
+    async clickLogin(): Promise<void> {
         await this.loginLink.click();
+        await this.page.waitForLoadState('networkidle');
     }
 
     /**
-     * Searches for a product
-     * @param productName - Product name to search for
-     * @returns Promise<void>
+     * Performs a product search
+     * @param productName - The product name to search for
      */
     async searchProduct(productName: string): Promise<void> {
         await this.searchInput.fill(productName);
         await this.searchButton.click();
+    }
+
+    /**
+     * Clicks the cart button in the header
+     */
+    async clickCartButton(): Promise<void> {
+        await this.cartButton.click();
+    }
+
+    /**
+     * Checks if the My Account link is visible
+     * @returns Promise<boolean> - true if visible
+     */
+    async isMyAccountLinkVisible(): Promise<boolean> {
+        try {
+            return await this.myAccountLink.isVisible();
+        } catch (error) {
+            console.log(`Error checking My Account link: ${error}`);
+            return false;
+        }
     }
 }

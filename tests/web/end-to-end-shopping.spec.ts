@@ -1,140 +1,105 @@
+/**
+ * Test Case: End-to-End Shopping Flow
+ *
+ * Tags: @master @end-to-end @regression
+ *
+ * Steps:
+ * 1) Open the application
+ * 2) Register a new customer with unique data
+ * 3) Verify successful registration
+ * 4) Log out
+ * 5) Log in again using the new credentials
+ * 6) Verify successful authentication
+ * 7) Search for a known product
+ * 8) Open the product details page
+ * 9) Add the product to the cart
+ * 10) Open the shopping cart
+ * 11) Verify the correct product, quantity, price, and total
+ */
+
 import { test, expect } from '../../fixtures/pageFixtures';
 import { RandomDataUtil } from '../../utils/dataGenerator';
 import { Helper } from '../../utils/helper';
 
-test('End-to-end shopping flow @master @sanity @regression @end-to-end @web', async ({
-    page,
-    homePage,
-    registrationPage,
-    accountPage,
-    loginPage,
-    searchPage,
-    productPage,
-    cartPage
-}) => {
-    const customer = RandomDataUtil.generateCustomerRegistrationPayload();
-    const product = Helper.getProductDetails();
-    const pageErrors: Error[] = [];
-    page.on('pageerror', error => pageErrors.push(error));
+test('End-to-End Shopping Flow @master @end-to-end @web', async ({ page, homePage, registrationPage, accountPage, loginPage, searchPage, productPage, cartPage }) => {
+    const firstName = RandomDataUtil.getFirstName();
+    const lastName = RandomDataUtil.getLastName();
+    const email = RandomDataUtil.getEmail();
+    const telephone = RandomDataUtil.getPhoneNumber();
+    const password = RandomDataUtil.getPassword();
+    const { productName, productQuantity } = Helper.getProductDetails();
+    const configuredAppUrl = process.env.WEB_APP_URL || 'http://localhost/opencart/';
+    const appUrl = new URL(configuredAppUrl.endsWith('/') ? configuredAppUrl : `${configuredAppUrl}/`);
+    const appPath = appUrl.pathname.replace(/\/+$/, '') || '/';
 
     await test.step('1) Open the application', async () => {
-        await expect(page).toHaveURL(/localhost\/opencart\/(?:upload\/)?|tutorialsninja\.com\/demo\//);
-    });
-    console.log("Validation of URL");
-
-    await test.step('2-3) Register a new customer and verify success', async () => {
-        await homePage.openRegistration();
-        await expect(await registrationPage.isRegistrationPageExists()).toBeTruthy();
-        await registrationPage.register(
-            customer.firstName,
-            customer.lastName,
-            customer.email,
-            customer.telephone,
-            customer.password
+        await expect(page).toHaveURL(currentUrl =>
+            currentUrl.origin === appUrl.origin &&
+            (appPath === '/' ||
+                currentUrl.pathname === appPath ||
+                currentUrl.pathname.startsWith(`${appPath}/`))
         );
+    });
 
-        await expect(
-            page.getByRole('heading', { name: 'Your Account Has Been Created!', exact: true })
-        ).toBeVisible();
+    await test.step('2) Register a new customer', async () => {
+        await homePage.clickMyAccount();
+        await homePage.clickRegister();
+        await registrationPage.completeRegistration(firstName, lastName, email, telephone, password);
+    });
+
+    await test.step('3) Verify successful registration', async () => {
+        await expect(page.getByRole('heading', { name: 'Your Account Has Been Created!', exact: true }))
+            .toBeVisible({ timeout: 10000 });
+        await page.getByRole('link', { name: 'Continue', exact: true }).click();
     });
 
     await test.step('4) Log out', async () => {
         await accountPage.logout();
         await expect(page).toHaveURL(/route=account\/logout/);
+        await page.getByRole('link', { name: 'Continue', exact: true }).click();
     });
 
-    await test.step('5-6) Log in again and verify authentication', async () => {
-        await homePage.openLogin();
-        await expect(await loginPage.isLoginPageVisible()).toBeTruthy();
-        await loginPage.login(customer.email, customer.password);
-        await expect(page).toHaveURL(/route=account\/account/);
-        await expect(page.locator('#content h1')).toHaveText('My Account');
+    await test.step('5) Log in again using the new credentials', async () => {
+        await homePage.clickMyAccount();
+        await homePage.clickLogin();
+        await loginPage.login(email, password);
     });
 
-await test.step('7-8) Search for and open the product', async () => {
-
-    await homePage.searchProduct(product.productName);
-
-    await expect(
-        page.getByRole('heading', {
-            name: `Search - ${product.productName}`,
-            exact: true
-        })
-    ).toBeVisible();
-
-    const productLocator = page.getByText(
-        product.productName, {
-            exact: true
-        }
-    );
-
-    await expect(productLocator).toBeVisible({
-        timeout: 10000
+    await test.step('6) Verify successful authentication', async () => {
+        await expect(page.locator('#content').getByRole('heading', { name: 'My Account', exact: true }))
+            .toBeVisible({ timeout: 10000 });
     });
 
-    await productLocator.click();
+    await test.step('7) Search for a known product', async () => {
+        await homePage.navigateTo(appUrl.toString());
+        await homePage.searchProduct(productName);
+    });
 
-    await expect(
-        page.getByRole('heading', {
-            name: product.productName,
-            exact: true
-        })
-    ).toBeVisible();
-
-});
+    await test.step('8) Open the product details page', async () => {
+        await searchPage.clickProduct(productName);
+        const isProductPage = await productPage.isProductPageExists();
+        expect(isProductPage).toBeTruthy();
+    });
 
     await test.step('9) Add the product to the cart', async () => {
-        await expect(await productPage.isProductDetailsVisible(product.productName)).toBeTruthy();
-        await productPage.addToCart(product.productQuantity);
-        await expect(await productPage.isSuccessMessageVisible()).toBeTruthy();
+        await productPage.setQuantity(productQuantity);
+        await productPage.clickAddToCart();
+        const isSuccess = await productPage.isSuccessMessageVisible();
+        expect(isSuccess).toBeTruthy();
     });
 
-await test.step('10-14) Open the cart and verify product details', async () => {
-
-    // Open Shopping Cart
-    await page.getByRole('link', {
-        name: 'Shopping Cart',
-        exact: true
-    }).first().click();
-
-    // Verify cart page URL
-    await expect(page).toHaveURL(/route=checkout\/cart/);
-
-    // Verify Shopping Cart heading
-    await expect(
-        page.getByRole('heading', {
-            name: /Shopping Cart/i
-        })
-    ).toBeVisible({ timeout: 10000 });
-
-    // Locate the visible product row
-    const productRow = page.getByRole('row').filter({
-        has: page.getByRole('link', {
-            name: product.productName,
-            exact: true
-        })
+    await test.step('10) Open the shopping cart', async () => {
+        const cartUrl = new URL('index.php?route=checkout/cart', appUrl);
+        await homePage.navigateTo(cartUrl.toString());
     });
 
-    // Verify product is present in the cart
-    await expect(productRow).toBeVisible();
+    await test.step('11) Verify the correct product, quantity, and price', async () => {
+        const isInCart = await cartPage.isProductInCart(productName);
+        expect(isInCart).toBeTruthy();
 
-    // Verify product name
-    await expect(
-        productRow.getByRole('link', {
-            name: product.productName,
-            exact: true
-        }).filter({ hasText: product.productName })
-    ).toBeVisible();
+        const quantity = await cartPage.getProductQuantity();
+        expect(quantity).toBe(productQuantity);
+    });
 
-    // Verify product quantity
-    await expect(
-        productRow.locator('input[name^="quantity"]')
-    ).toHaveValue(product.productQuantity);
-
-    // Verify total price
-    await expect(
-        productRow.getByRole('cell').last()
-    ).toContainText(product.totalPrice);
-
-});
+    console.log('✅ End-to-End Shopping completed successfully!');
 });

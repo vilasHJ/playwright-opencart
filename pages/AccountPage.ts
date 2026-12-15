@@ -14,7 +14,7 @@ export class AccountPage {
 
         // Initialize locators with CSS selectors
         this.successHeading = page.getByRole('heading', { name: 'Your Account Has Been Created!', exact: true });
-        this.accountHeading = page.getByRole('heading', { name: 'My Account', exact: true });
+        this.accountHeading = page.locator('#content').getByRole('heading', { name: 'My Account', exact: true });
         this.myAccountLink = page.getByRole('link', { name: 'My Account', exact: true }).first();
         this.logoutLink = page.getByRole('link', { name: 'Logout', exact: true });
     }
