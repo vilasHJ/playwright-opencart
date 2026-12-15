@@ -1,13 +1,12 @@
+#To run manually: go to your repo → Actions → Playwright Tests → Run workflow → choose your parameters → Run.
 
 name: 🎭 Playwright Tests
 
 on:
   push:
     branches: [master]
-
   pull_request:
     branches: [master]
-
   workflow_dispatch:
     inputs:
       test_suite:
@@ -22,7 +21,6 @@ on:
           - test:web
           - test:datadriven
         default: "test:e2e"
-
       browser:
         description: "Select browser"
         type: choice
@@ -31,7 +29,6 @@ on:
           - firefox
           - webkit
         default: "chromium"
-
       mode:
         description: "Run mode"
         type: choice
@@ -58,52 +55,16 @@ jobs:
         run: npm ci
 
       - name: 🎭 Install Playwright Browsers
-        run: npx playwright install
-
-      - name: ⚙️ Create .env File
-        shell: pwsh
-        env:
-          WEB_APP_URL: ${{ secrets.WEB_APP_URL }}
-          APP_EMAIL: ${{ secrets.APP_EMAIL }}
-          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
-        run: |
-          @"
-          APP_ENV=qa
-          WEB_APP_URL=$env:WEB_APP_URL
-          APP_EMAIL=$env:APP_EMAIL
-          APP_PASSWORD=$env:APP_PASSWORD
-          API_BASE_URL=$env:API_BASE_URL
-          "@ | Set-Content .env
+        run: npx playwright install --with-deps
 
       - name: 🧪 Run Playwright Tests
-        shell: pwsh
         run: |
           $suite = "${{ github.event.inputs.test_suite || 'test:e2e' }}"
           $browser = "${{ github.event.inputs.browser || 'chromium' }}"
           $mode = "${{ github.event.inputs.mode || 'headless' }}"
-
-          $tag = switch ($suite) {
-              'test:master'     { 'master' }
-              'test:sanity'     { 'sanity' }
-              'test:regression' { 'regression' }
-              'test:e2e'        { 'end-to-end' }
-              'test:api'        { 'api' }
-              'test:web'        { 'web' }
-              'test:datadriven' { 'datadriven' }
-              default {
-                  throw "Unknown test suite: $suite"
-              }
-          }
-
+          $tag = $suite -replace 'test:', ''
           $browserFlag = "--project=$browser"
           $modeFlag = if ($mode -eq 'headed') { '--headed' } else { '' }
-
-          Write-Host "Selected Suite: $suite"
-          Write-Host "Selected Tag: @$tag"
-          Write-Host "Selected Browser: $browser"
-          Write-Host "Selected Mode: $mode"
-
           npx playwright test --grep "@$tag" $browserFlag $modeFlag --output=test-results
         env:
           CI: "1"
